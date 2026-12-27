@@ -1,0 +1,32 @@
+services:
+  cassandra:
+    image: cassandra:5.0
+    container_name: cassandra
+    environment:
+      CASSANDRA_CLUSTER_NAME: demo-cluster
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+    ports:
+      - "9042:9042"
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+  api:
+    build: .
+    container_name: cassandra-api
+    environment:
+      CASSANDRA_URI: cassandra:9042
+    ports:
+      - "8081:8081"
+    depends_on:
+      cassandra:
+        condition: service_healthy
+
+volumes:
+  cassandra-data:
